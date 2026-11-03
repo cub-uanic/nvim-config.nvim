@@ -29,7 +29,10 @@ return {
   {
     "MeanderingProgrammer/render-markdown.nvim",
     dependencies = { "nvim-treesitter/nvim-treesitter", "nvim-mini/mini.nvim" },
-    opts = { html = { comment = { conceal = false } } },
+    opts = {
+      html = { comment = { conceal = false } },
+      latex = { enabled = false },
+    },
   },
 
   {
