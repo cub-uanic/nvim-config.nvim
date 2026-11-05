@@ -1,5 +1,11 @@
 local M = {}
 
+M.autosave_dir = vim.fn.expand("~/.local/state/nvim/autosave/")
+
+local conflict_markers = { "<<<<<<<", "=======", ">>>>>>>" }
+local conflict_markers_pattern = "^(" .. table.concat(conflict_markers, "|") .. ")"
+local conflict_markers_vim_pattern = "^\\(" .. table.concat(conflict_markers, "\\|") .. "\\)"
+
 local function reset_column_widths() return { 0, 0, 0, 0 } end
 
 local function safe_str(value)
@@ -103,6 +109,67 @@ function M.new_scratch()
       end)
     end,
   })
+end
+
+function M.select_autosave()
+  local dir = M.autosave_dir
+
+  if #vim.fn.glob(dir .. "*", false, true) == 0 then
+    vim.notify("No autosaved files found", vim.log.levels.INFO)
+    return
+  end
+
+  Snacks.picker.files({
+    title = "Autosaved files",
+    cwd = dir,
+    dirs = { dir },
+  })
+end
+
+function M.grep_conflict_markers()
+  Snacks.picker.grep({
+    title = "Git conflict markers",
+    cwd = LazyVim.root(),
+    search = conflict_markers_pattern,
+  })
+end
+
+function M.conflict_markers_qf()
+  local lines = vim.fn.systemlist({
+    "rg",
+    "--line-number",
+    "--column",
+    "--no-heading",
+    "--color=never",
+    "--",
+    conflict_markers_pattern,
+    LazyVim.root(),
+  })
+
+  local items = {}
+  for _, line in ipairs(lines) do
+    local file, lnum, col, text = line:match("^(.-):(%d+):(%d+):(.*)$")
+    if file then
+      items[#items + 1] = { filename = file, lnum = tonumber(lnum), col = tonumber(col), text = text }
+    end
+  end
+
+  if #items == 0 then
+    vim.notify("No conflict markers found", vim.log.levels.INFO)
+    return
+  end
+
+  vim.fn.setqflist({}, "r", { title = "Git conflict markers", items = items })
+  vim.cmd("copen")
+end
+
+function M.search_conflict_markers()
+  vim.fn.setreg("/", conflict_markers_vim_pattern)
+  vim.v.hlsearch = true
+
+  if vim.fn.search(conflict_markers_vim_pattern, "cw") == 0 then
+    vim.notify("No conflict markers found", vim.log.levels.INFO)
+  end
 end
 
 function M.select_scratch()

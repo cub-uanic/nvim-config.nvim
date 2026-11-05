@@ -309,6 +309,10 @@ local function cmd_yank_to_system() vim.fn.setreg("+", vim.fn.getreg('"')) end
 local function cmd_reset_search() exec("nohlsearch") end
 local function cmd_new_scratch() m_utils.new_scratch() end
 local function cmd_select_scratch() m_utils.select_scratch() end
+local function cmd_select_autosave() m_utils.select_autosave() end
+local function cmd_grep_conflict_markers() m_utils.grep_conflict_markers() end
+local function cmd_conflict_markers_qf() m_utils.conflict_markers_qf() end
+local function cmd_search_conflict_markers() m_utils.search_conflict_markers() end
 
 -- opencode
 local function cmd_opencode_ask() m_opencode.ask("@this: ", { submit = true }) end
@@ -472,6 +476,9 @@ map({ "n", "i" }, "<C-L>", cmd_f_paste, 'Paste from "f"')
 -- misc searches
 map("n", "<Leader>sp", cmd_pick_picker, "Pick picker")
 map("n", "<Leader>sv", cmd_pick_cword, "LiveGrep (cword)")
+map("n", "<Leader>gc", cmd_grep_conflict_markers, "Git conflict markers")
+map("n", "<Leader>gC", cmd_conflict_markers_qf, "Git conflict markers (quickfix)")
+map("n", "<Leader>g/", cmd_search_conflict_markers, "Git conflict markers (buffer search)")
 
 -- Edit trust database
 map("n", "<Leader>fs", cmd_security_file, "Edit trust database")
@@ -483,6 +490,7 @@ map("n", "<Leader>rr", cmd_random_colorscheme, "Random colorscheme")
 -- Scratch buffers
 map("n", "<Leader>tn", cmd_new_scratch, "New Scratch Buffer")
 map("n", "<Leader>te", cmd_select_scratch, "Select Scratch Buffer")
+map("n", "<Leader>fa", cmd_select_autosave, "Autosaved files")
 
 -- TODO: Mirror/Reverse
 

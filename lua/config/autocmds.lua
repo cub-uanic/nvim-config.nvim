@@ -11,16 +11,26 @@
 -- Autosave logic
 --
 
-local autosave_dir = vim.fn.expand("~/.local/state/nvim/autosave/")
+local autosave_dir = require("utils").autosave_dir
 if vim.fn.isdirectory(autosave_dir) == 0 then vim.fn.mkdir(autosave_dir, "p") end
 
 local save_timer = nil
 local uv = vim.uv or vim.loop
 
+local function can_autosave(buf)
+  if not vim.api.nvim_buf_is_valid(buf) then return false end
+  local bo = vim.bo[buf]
+  if not bo.modified or bo.buftype ~= "" or not bo.modifiable or not bo.buflisted then return false end
+  if vim.b[buf].autoformat == false or bo.filetype == "snacks_picker_preview" then return false end
+  local win = vim.fn.bufwinid(buf)
+  if win ~= -1 and vim.w[win].snacks_picker_preview then return false end
+  return true
+end
+
 vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI", "FocusLost" }, {
   group = vim.api.nvim_create_augroup("DebouncedAutoSaveStrict", { clear = true }),
   callback = function(event)
-    if not vim.api.nvim_buf_is_valid(event.buf) or not vim.bo[event.buf].modified or vim.b[event.buf].autoformat == false then
+    if not can_autosave(event.buf) then
       -- vim.notify("Autosave by autocmd/DebouncedAutoSaveStrict skipped")
       return
     end
@@ -39,7 +49,7 @@ vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI", "FocusLost" }, {
         0,
         vim.schedule_wrap(function()
           save_timer = nil
-          if not vim.api.nvim_buf_is_valid(event.buf) or not vim.bo[event.buf].modified or vim.b[event.buf].autoformat == false then
+          if not can_autosave(event.buf) then
             -- vim.notify("Autosave by timer/DebouncedAutoSaveStrict skipped")
             return
           end
@@ -49,13 +59,11 @@ vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI", "FocusLost" }, {
             local timestamp = os.date("%Y%m%d_%H%M%S")
             local tmp_name = autosave_dir .. "untitled_" .. timestamp .. ".txt"
             vim.api.nvim_buf_set_name(event.buf, tmp_name)
-            vim.cmd("silent! write")
+            vim.api.nvim_buf_call(event.buf, function() vim.cmd("silent! write") end)
             vim.notify("Autosaved by DebouncedAutoSaveStrict (Untitled): " .. vim.fn.fnamemodify(tmp_name, ":t"), vim.log.levels.INFO)
           else
-            if vim.bo[event.buf].buftype == "" then
-              vim.cmd("silent! write")
-              vim.notify("Autosaved by DebouncedAutoSaveStrict: " .. vim.fn.fnamemodify(buf_name, ":t"), vim.log.levels.INFO)
-            end
+            vim.api.nvim_buf_call(event.buf, function() vim.cmd("silent! write") end)
+            vim.notify("Autosaved by DebouncedAutoSaveStrict: " .. vim.fn.fnamemodify(buf_name, ":t"), vim.log.levels.INFO)
           end
         end)
       )

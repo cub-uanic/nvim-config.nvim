@@ -11,7 +11,41 @@ return {
     "folke/snacks.nvim",
     priority = 1000,
     opts = {
-      picker = { enabled = true },
+      picker = {
+        enabled = true,
+        actions = {
+          confirm_preview = function(picker, item)
+            local target = item or picker:current()
+            if not target then return end
+            if target.buf or Snacks.picker.util.path(target) then
+              if picker.preview and picker.preview.win and picker.preview.win:win_valid() then
+                target.pos = vim.api.nvim_win_get_cursor(picker.preview.win.win)
+              end
+              Snacks.picker.actions.jump(picker, target, { cmd = "edit" })
+            else
+              picker:action("confirm")
+            end
+          end,
+        },
+        win = {
+          input = {
+            keys = {
+              ["<C-Tab>"] = { "cycle_win", mode = { "n", "i" } },
+            },
+          },
+          list = {
+            keys = {
+              ["<C-Tab>"] = "cycle_win",
+            },
+          },
+          preview = {
+            keys = {
+              ["<C-Tab>"] = "cycle_win",
+              ["<CR>"] = "confirm_preview",
+            },
+          },
+        },
+      },
       notifier = { enabled = true, timeout = 2000 },
       statuscolumn = { enabled = true },
       scroll = { enabled = false },
