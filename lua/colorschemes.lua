@@ -142,6 +142,7 @@ local max_theme = 0
 
 local function build_theme_index(groups)
   local index = {}
+  local ordered = {}
   local order = 0
 
   for _, entry in ipairs(groups) do
@@ -149,6 +150,7 @@ local function build_theme_index(groups)
       max_group = math.max(max_group, #entry.group)
       max_theme = math.max(max_theme, #theme)
       order = order + 1
+      ordered[order] = theme
       index[theme] = {
         group = entry.group,
         theme = theme,
@@ -157,12 +159,12 @@ local function build_theme_index(groups)
     end
   end
 
-  return index
+  return index, ordered
 end
 
-M.theme_index = build_theme_index(M.theme_groups)
+M.theme_index, M.theme_order = build_theme_index(M.theme_groups)
 
-function M.preferred_colorschemes()
+function M.preferred_list()
   local theme_original = vim.g.colors_name
   local theme_selected
   local was_accepted = false
@@ -212,7 +214,31 @@ function M.preferred_colorschemes()
   })
 end
 
-function M.random_colorscheme()
+function M.preferred_next()
+  local total = #M.theme_order
+  if total == 0 then
+    vim.notify("No preferred colorschemes configured", vim.log.levels.WARN)
+    return
+  end
+
+  local current = vim.g.colors_name
+  local meta = current and M.theme_index[current]
+  local start_idx = meta and (meta.order % total) + 1 or 1
+
+  for offset = 0, total - 1 do
+    local idx = ((start_idx - 1 + offset) % total) + 1
+    local theme = M.theme_order[idx]
+    if pcall(vim.cmd.colorscheme, theme) then
+      local group = M.theme_index[theme].group
+      vim.notify(string.format("Applied colorscheme [%s]: %s", group, theme), vim.log.levels.INFO)
+      return theme
+    end
+  end
+
+  vim.notify("No installed preferred colorschemes found", vim.log.levels.WARN)
+end
+
+function M.random_next()
   local themes = {}
   local current = vim.g.colors_name
 

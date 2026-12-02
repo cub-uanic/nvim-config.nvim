@@ -279,8 +279,9 @@ local function cmd_toggle_bom() vim.bo.bomb = not vim.bo.bomb end
 local function cmd_toggle_listchars() vim.opt.list = not vim.opt.list end
 local function cmd_git_blame_line() m_blame_column.toggle() end
 local function cmd_persistence_save() m_persistence.save() end
-local function cmd_preferred_colorschemes() m_colorschemes.preferred_colorschemes() end
-local function cmd_random_colorscheme() m_colorschemes.random_colorscheme() end
+local function cmd_colorscheme_preferred_list() m_colorschemes.preferred_list() end
+local function cmd_colorscheme_preferred_next() m_colorschemes.preferred_next() end
+local function cmd_colorscheme_random() m_colorschemes.random_next() end
 local function cmd_edit_alt_or_next()
   local alt_buf = vim.fn.bufnr("#")
   local has_alt = alt_buf ~= -1 and vim.api.nvim_buf_is_valid(alt_buf)
@@ -484,8 +485,9 @@ map("n", "<Leader>g/", cmd_search_conflict_markers, "Git conflict markers (buffe
 map("n", "<Leader>fs", cmd_security_file, "Edit trust database")
 
 -- Preferred colorschemes
-map("n", "<Leader>uu", cmd_preferred_colorschemes, "Preferred colorschemes")
-map("n", "<Leader>rr", cmd_random_colorscheme, "Random colorscheme")
+map("n", "<Leader>uu", cmd_colorscheme_preferred_list, "Preferred colorschemes")
+map("n", "<Leader>u<Space>", cmd_colorscheme_preferred_next, "Next preferred colorscheme")
+map("n", "<Leader>rr", cmd_colorscheme_random, "Random preferred colorscheme")
 
 -- Scratch buffers
 map("n", "<Leader>tn", cmd_new_scratch, "New Scratch Buffer")
