@@ -13,6 +13,36 @@ return {
     opts = {
       picker = {
         enabled = true,
+        sources = {
+          smart = {
+            multi = {
+              {
+                finder = function(opts, ctx)
+                  if not Snacks.git.get_root() then return {} end
+                  return require("snacks.picker.source.git").status(opts, ctx)
+                end,
+              },
+              {
+                finder = function()
+                  local items = {}
+                  local total = vim.fn.histnr(":")
+                  for i = total, math.max(1, total - 200), -1 do
+                    local cmd = vim.fn.histget(":", i)
+                    local arg = cmd:match("^%s*e[dit]*!?%s+([^%s]+)")
+                    if arg and not arg:match("^[%+%*%%#]") then
+                      local path = vim.fn.fnamemodify(vim.fn.expand(arg), ":p")
+                      if vim.uv.fs_stat(path) then items[#items + 1] = { file = path, text = path } end
+                    end
+                  end
+                  return items
+                end,
+              },
+              "recent",
+              "files",
+            },
+            sort = { fields = { "source_id", "score:desc", "idx" } },
+          },
+        },
         actions = {
           confirm_preview = function(picker, item)
             local target = item or picker:current()
