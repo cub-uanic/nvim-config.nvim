@@ -40,7 +40,11 @@ return {
               "recent",
               "files",
             },
-            sort = { fields = { "source_id", "score:desc", "idx" } },
+            transform = function(item, ctx)
+              if require("snacks.picker.transform").unique_file(item, ctx) == false then return false end
+              local bonuses = { [1] = 60, [2] = 40, [3] = 20 }
+              item.score_add = (item.score_add or 0) + (bonuses[item.source_id] or 0)
+            end,
           },
         },
         actions = {
